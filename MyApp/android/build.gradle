@@ -1,0 +1,64 @@
+buildscript {
+    ext {
+        buildToolsVersion = "35.0.0"
+        minSdkVersion = 24
+        compileSdkVersion = 35
+        targetSdkVersion = 35
+        ndkVersion = "27.1.12297006"
+        kotlinVersion = "2.0.21"
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle")
+        classpath("com.facebook.react:react-native-gradle-plugin")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
+    }
+}
+
+apply plugin: "com.facebook.react.rootproject"
+
+// Add this allprojects section to handle dependency conflicts
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://www.jitpack.io' }
+    }
+    
+    // This is the key addition to fix duplicate classes
+    configurations.all {
+        resolutionStrategy {
+            // Force specific AndroidX versions
+            force 'androidx.core:core:1.13.1'
+            force 'androidx.media:media:1.7.0'
+            force 'androidx.appcompat:appcompat:1.7.0'
+            force 'androidx.legacy:legacy-support-v4:1.0.0'
+            
+            // Handle support library conflicts
+            eachDependency { details ->
+                if (details.requested.group == 'com.android.support') {
+                    // Map old support libraries to AndroidX equivalents
+                    switch (details.requested.name) {
+                        case 'support-compat':
+                            details.useTarget group: 'androidx.core', name: 'core', version: '1.13.1'
+                            break
+                        case 'support-media-compat':
+                            details.useTarget group: 'androidx.media', name: 'media', version: '1.7.0'
+                            break
+                        case 'appcompat-v7':
+                            details.useTarget group: 'androidx.appcompat', name: 'appcompat', version: '1.7.0'
+                            break
+                        default:
+                            // For any other support library, use legacy support
+                            details.useTarget group: 'androidx.legacy', name: 'legacy-support-v4', version: '1.0.0'
+                            break
+                    }
+                    details.because "Migrate to AndroidX"
+                }
+            }
+        }
+    }
+}
